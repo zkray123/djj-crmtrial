@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>DJJ Field Trader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --g:#1a6b3a;--gd:#0f4525;--gm:#2a8a4e;--gl:#e8f5ed;--gb:#b8ddc8;
+  --sup:#185FA5;--supl:#E6F1FB;
+  --warn:#BA7517;--warnl:#FAEEDA;
+  --red:#A32D2D;--redl:#FCEBEB;
+  --bg:#f5f7f5;--surface:#ffffff;--surface2:#f0f4f1;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.15);
+  --text:#111;--text2:#5a6a5f;--text3:#8a9a8f;
+  --fd:'Barlow Condensed',sans-serif;
+  --fb:'DM Sans',sans-serif;
+  --radius:14px;--radius-sm:10px;--radius-xs:7px;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--fb);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;background:var(--bg);}
+
+/* TOPBAR */
+.topbar{background:var(--gd);padding:0 1.25rem;display:flex;align-items:center;justify-content:space-between;height:56px;flex-shrink:0;position:relative;z-index:10;}
+.brand{font-family:var(--fd);font-size:22px;letter-spacing:.07em;color:#fff;display:flex;align-items:center;gap:10px;}
+.brand-dot{width:9px;height:9px;border-radius:50%;background:#4dc87a;animation:breathe 2.5s ease-in-out infinite;}
+@keyframes breathe{0%,100%{opacity:1;}50%{opacity:.5;}}
+.topbar-right{text-align:right;}
+.topbar-sub{font-size:10px;letter-spacing:.1em;color:rgba(255,255,255,.4);text-transform:uppercase;font-family:var(--fb);}
+.topbar-date{font-size:11px;color:rgba(255,255,255,.55);margin-top:1px;}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:1rem;-webkit-overflow-scrolling:touch;}
+.screen{display:none;animation:fadeIn .18s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* BOTTOM NAV */
+.bnav{background:var(--gd);display:flex;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom);}
+.bnav-btn{flex:1;padding:10px 4px 9px;border:none;background:transparent;color:rgba(255,255,255,.38);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:var(--fb);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;transition:color .15s;-webkit-tap-highlight-color:transparent;}
+.bnav-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.bnav-btn.active{color:#4dc87a;}
+.bnav-btn.active svg{transform:scale(1.1);}
+
+/* SCORE GRID */
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:1rem;}
+.score-card{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);padding:1rem 1.1rem;position:relative;overflow:hidden;}
+.score-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--g);}
+.score-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:5px;}
+.score-val{font-family:var(--fd);font-size:36px;line-height:1;color:var(--gd);}
+.score-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+.score-wide{grid-column:1/-1;}
+.split-row{display:flex;gap:1.2rem;margin-top:7px;}
+.split-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);}
+.sdot{width:7px;height:7px;border-radius:50%;}
+
+/* LOG BTN */
+.log-btn{width:100%;padding:14px;border-radius:var(--radius);background:var(--g);color:#fff;font-size:14px;font-weight:600;font-family:var(--fb);border:none;cursor:pointer;margin-bottom:1rem;letter-spacing:.02em;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.log-btn:active{background:var(--gm);transform:scale(0.98);}
+.log-btn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* SECTION HEADER */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.sec-title{font-family:var(--fd);font-size:17px;letter-spacing:.04em;color:var(--text);}
+.sec-link{font-size:12px;color:var(--g);font-weight:600;cursor:pointer;border:none;background:none;font-family:var(--fb);padding:4px 0;}
+
+/* VISIT CARDS */
+.visit-card{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);padding:.9rem 1rem;display:flex;gap:10px;margin-bottom:8px;transition:border-color .15s;}
+.visit-card:active{border-color:var(--gb);}
+.vavatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:14px;font-weight:600;flex-shrink:0;}
+.av-s{background:var(--supl);color:var(--sup);}
+.av-c{background:var(--gl);color:var(--gd);}
+.vinfo{flex:1;min-width:0;}
+.vname{font-size:13px;font-weight:600;color:var(--text);}
+.vmeta{font-size:11px;color:var(--text3);margin-top:2px;}
+.vnote{font-size:12px;color:var(--text2);margin-top:5px;line-height:1.55;}
+.badge-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;letter-spacing:.03em;}
+.bs{background:var(--supl);color:var(--sup);}
+.bc{background:var(--gl);color:var(--gd);}
+.bm{background:var(--warnl);color:var(--warn);}
+.bv{background:#e8f0fe;color:#1a56db;}
+
+/* INSIGHTS */
+.card{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);padding:1.1rem;margin-bottom:.9rem;}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:.85rem;}
+.card-sub{font-size:11px;color:var(--text3);margin-bottom:.75rem;margin-top:-.5rem;}
+
+.overdue-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:.5px solid var(--border);}
+.overdue-row:last-child{border-bottom:none;}
+.sm-avatar{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:11px;font-weight:600;flex-shrink:0;}
+.overdue-name{font-size:13px;font-weight:600;color:var(--text);flex:1;}
+.days-hot{color:var(--red);font-size:12px;font-weight:600;}
+.days-warm{color:var(--warn);font-size:12px;font-weight:600;}
+
+.health-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:.5px solid var(--border);}
+.health-row:last-child{border-bottom:none;}
+.health-name{font-size:13px;font-weight:600;color:var(--text);flex:1;}
+.htrack{width:76px;height:7px;background:var(--surface2);border-radius:99px;overflow:hidden;flex-shrink:0;}
+.hfill{height:100%;border-radius:99px;}
+.h-strong{background:var(--g);}
+.h-med{background:var(--warn);}
+.h-weak{background:var(--red);}
+.hlabel{font-size:11px;font-weight:600;width:46px;flex-shrink:0;}
+.hl-s{color:var(--g);}.hl-m{color:var(--warn);}.hl-w{color:var(--red);}
+
+.grade-matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.gc{background:var(--surface2);border-radius:8px;padding:7px 8px;text-align:center;border:.5px solid transparent;}
+.gc-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.gc-s{font-size:10px;color:var(--sup);}
+.gc-c{font-size:10px;color:var(--g);}
+.gc-ok{background:var(--gl);border-color:var(--gb);}
+.gc-warn{background:var(--warnl);border-color:#FAC775;}
+.gc-gap{background:var(--redl);border-color:#F7C1C1;}
+
+.month-bars{display:flex;align-items:flex-end;gap:5px;height:80px;margin-bottom:6px;}
+.mbar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.mbar{width:100%;border-radius:4px 4px 0 0;}
+.mbar-lbl{font-size:10px;color:var(--text3);}
+.mbar-val{font-size:10px;font-weight:600;color:var(--text2);}
+
+.bar-chart{display:flex;flex-direction:column;gap:8px;}
+.bar-row{display:flex;align-items:center;gap:8px;}
+.bar-label{font-size:11px;width:72px;flex-shrink:0;text-align:right;}
+.bar-track{flex:1;height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;}
+.bf-s{background:var(--sup);}
+.bf-c{background:var(--g);}
+.bar-val{font-size:11px;font-weight:600;color:var(--text2);width:22px;}
+
+/* ACCOUNTS */
+.filter-row{display:flex;gap:6px;margin-bottom:.85rem;flex-wrap:wrap;}
+.fpill{padding:5px 13px;border-radius:99px;font-size:12px;font-weight:600;border:.5px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;font-family:var(--fb);transition:all .15s;}
+.fpill.fa{background:var(--surface2);color:var(--text);}
+.fpill.fs{background:var(--supl);border-color:var(--sup);color:var(--sup);}
+.fpill.fc{background:var(--gl);border-color:var(--g);color:var(--gd);}
+.search-wrap{position:relative;margin-bottom:.85rem;}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--text3);fill:none;stroke-width:2;}
+.search-inp{width:100%;padding:9px 12px 9px 33px;border:.5px solid var(--border);border-radius:99px;font-size:13px;font-family:var(--fb);background:var(--surface);color:var(--text);outline:none;}
+.search-inp:focus{border-color:var(--g);}
+.acct-row{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);padding:.9rem 1rem;display:flex;align-items:center;gap:10px;margin-bottom:7px;cursor:pointer;transition:border-color .15s;}
+.acct-row:active{border-color:var(--gb);}
+.acct-name{font-size:13px;font-weight:600;color:var(--text);}
+.acct-detail{font-size:11px;color:var(--text3);margin-top:2px;}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;}
+.chip{padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:var(--surface2);color:var(--text2);}
+
+/* MAP */
+.map-wrap{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);overflow:hidden;margin-bottom:.9rem;}
+.map-bar{padding:9px 1rem;border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.map-legend{margin-left:auto;display:flex;gap:10px;font-size:11px;color:var(--text2);align-items:center;}
+.ldot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px;}
+.map-area{width:100%;height:220px;background:#eef3ee;position:relative;overflow:hidden;}
+.pin{position:absolute;transform:translate(-50%,-100%);cursor:pointer;z-index:2;}
+.pin-body{width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;transition:transform .15s;}
+.pin:hover .pin-body,.pin:active .pin-body{transform:rotate(-45deg) scale(1.15);}
+.pin-s .pin-body{background:var(--sup);}
+.pin-c .pin-body{background:var(--g);}
+.pin-tip{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:var(--surface);border:.5px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11px;white-space:nowrap;display:none;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.pin:hover .pin-tip{display:block;}
+.pin-tip-name{font-weight:600;font-size:12px;color:var(--text);}
+.pin-tip-sub{color:var(--text2);margin-top:1px;}
+
+/* TODO */
+.todo-input-row{display:flex;gap:7px;margin-bottom:.85rem;}
+.todo-inp{flex:1;padding:10px 12px;border:.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--fb);background:var(--surface);color:var(--text);outline:none;}
+.todo-inp:focus{border-color:var(--g);}
+.add-btn{padding:10px 16px;border-radius:var(--radius-sm);background:var(--g);color:#fff;border:none;font-size:13px;font-weight:600;font-family:var(--fb);cursor:pointer;transition:all .15s;}
+.add-btn:active{background:var(--gm);transform:scale(0.97);}
+.todo-item{background:var(--surface);border-radius:var(--radius-sm);border:.5px solid var(--border);padding:11px 12px;display:flex;align-items:center;gap:9px;margin-bottom:6px;}
+.tcheck{width:20px;height:20px;border-radius:50%;border:2px solid var(--gb);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.tcheck.done{background:var(--g);border-color:var(--g);}
+.tcheck.done::after{content:'';display:block;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg);margin-top:-2px;}
+.ttext{flex:1;font-size:13px;color:var(--text);line-height:1.4;}
+.ttext.done{text-decoration:line-through;color:var(--text3);}
+.tdel{width:24px;height:24px;border-radius:50%;border:none;background:var(--surface2);color:var(--text3);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.slabel{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin:10px 0 6px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+.modal-overlay.hidden{display:none;}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:93dvh;overflow-y:auto;padding:1.25rem;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;}
+.mhandle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 1rem;}
+.mtitle{font-family:var(--fd);font-size:21px;letter-spacing:.04em;color:var(--text);margin-bottom:1rem;}
+
+.type-toggle{display:flex;background:var(--surface2);border-radius:var(--radius-sm);padding:3px;gap:3px;margin-bottom:1rem;}
+.ttype{flex:1;padding:9px;border-radius:8px;font-size:13px;font-weight:600;font-family:var(--fb);border:none;background:transparent;cursor:pointer;color:var(--text2);transition:all .15s;}
+.ttype.as{background:var(--surface);color:var(--sup);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.ttype.ac{background:var(--surface);color:var(--gd);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+
+.fg{margin-bottom:.95rem;}
+.flabel{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:5px;}
+.finput,.fsel,.ftextarea{width:100%;padding:10px 12px;border:.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:var(--fb);background:var(--surface);color:var(--text);outline:none;-webkit-appearance:none;appearance:none;}
+.finput:focus,.fsel:focus,.ftextarea:focus{border-color:var(--g);}
+.ftextarea{resize:vertical;min-height:80px;line-height:1.55;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+
+/* VOICE WRAP */
+.voice-wrap{position:relative;border:.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface);transition:border-color .2s,box-shadow .2s;}
+.voice-wrap.recording{border-color:var(--g);box-shadow:0 0 0 3px rgba(26,107,58,.1);}
+.voice-textarea{width:100%;padding:10px 12px 44px;border:none;font-size:14px;font-family:var(--fb);background:transparent;color:var(--text);outline:none;resize:vertical;min-height:90px;line-height:1.55;}
+.voice-bar{position:absolute;bottom:0;left:0;right:0;height:40px;background:var(--surface2);border-top:.5px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:8px;}
+.mic-btn{width:28px;height:28px;border-radius:50%;border:.5px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;background:var(--surface);}
+.mic-btn svg{width:13px;height:13px;stroke:var(--text2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.mic-btn.active{background:var(--g);border-color:var(--g);}
+.mic-btn.active svg{stroke:#fff;}
+.mic-status{font-size:12px;color:var(--text3);flex:1;}
+.mic-status.listening{color:var(--g);font-weight:500;}
+.interim{font-size:11px;color:var(--text3);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.85);}}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--g);display:inline-block;margin-right:4px;animation:pulse 1s infinite;}
+.voice-hint{font-size:11px;color:var(--text3);margin-top:5px;display:flex;align-items:flex-start;gap:5px;line-height:1.5;}
+.voice-hint svg{width:13px;height:13px;stroke:var(--text3);fill:none;stroke-width:2;flex-shrink:0;margin-top:1px;}
+
+/* GRADE TAGS */
+.gtags{display:flex;flex-wrap:wrap;gap:5px;}
+.gtag{padding:5px 11px;border-radius:var(--radius-xs);font-size:12px;border:.5px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;font-family:var(--fb);transition:all .12s;}
+.gtag:active{transform:scale(.96);}
+.gtag.sel-s{background:var(--supl);border-color:var(--sup);color:var(--sup);font-weight:600;}
+.gtag.sel-c{background:var(--gl);border-color:var(--g);color:var(--gd);font-weight:600;}
+
+.chk-group{background:var(--surface2);border-radius:var(--radius-sm);padding:4px 12px;}
+.chkrow{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:.5px solid var(--border);}
+.chkrow:last-child{border-bottom:none;}
+.chkrow input[type=checkbox]{width:18px;height:18px;accent-color:var(--g);cursor:pointer;flex-shrink:0;}
+.chkrow label{font-size:13px;color:var(--text);cursor:pointer;flex:1;}
+
+.submit-s{width:100%;padding:14px;border-radius:var(--radius);background:var(--sup);color:#fff;font-size:14px;font-weight:600;font-family:var(--fb);border:none;cursor:pointer;margin-top:10px;transition:all .15s;}
+.submit-c{width:100%;padding:14px;border-radius:var(--radius);background:var(--g);color:#fff;font-size:14px;font-weight:600;font-family:var(--fb);border:none;cursor:pointer;margin-top:10px;transition:all .15s;}
+.submit-s:active,.submit-c:active{opacity:.85;transform:scale(.98);}
+.cancel-btn{width:100%;padding:11px;background:none;border:none;color:var(--text3);font-size:13px;cursor:pointer;margin-top:6px;font-family:var(--fb);}
+
+/* TOAST */
+.toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:600;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);}
+.toast.show{opacity:1;}
+
+/* DIVIDER */
+.divider{height:.5px;background:var(--border);margin:.5rem 0 1rem;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand"><div class="brand-dot"></div>DJJ FIELD TRADER</div>
+    <div class="topbar-right">
+      <div class="topbar-sub">David J. Joseph Co.</div>
+      <div class="topbar-date" id="todayDate"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div class="screen active" id="sc-home">
+      <div class="score-grid">
+        <div class="score-card">
+          <div class="score-label">Visits This Month</div>
+          <div class="score-val" id="sb-visits">14</div>
+          <div class="score-sub" id="sb-month">March 2026</div>
+        </div>
+        <div class="score-card">
+          <div class="score-label">Meals w/ Customers</div>
+          <div class="score-val" id="sb-meals">6</div>
+          <div class="score-sub">This month</div>
+        </div>
+        <div class="score-card score-wide">
+          <div class="score-label">Total Accounts</div>
+          <div class="score-val" id="sb-accts">12</div>
+          <div class="split-row">
+            <div class="split-item"><div class="sdot" style="background:var(--sup)"></div><span id="sb-sup">7 Suppliers</span></div>
+            <div class="split-item"><div class="sdot" style="background:var(--g)"></div><span id="sb-con">5 Consumers</span></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="log-btn" onclick="openVisitModal()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Log a Visit
+      </button>
+
+      <div class="sec-hdr">
+        <div class="sec-title">Recent Visits</div>
+        <button class="sec-link" onclick="showScreen('visits','bn-visits')">View all</button>
+      </div>
+      <div id="homeVisits">
+        <div class="visit-card">
+          <div class="vavatar av-s">MS</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Midwest Scrap Co.</div><span class="badge bs">Supplier</span></div>
+            <div class="vmeta">Mar 14 · Cleveland, OH</div>
+            <div class="vnote">HMS availability up ~15%. Pricing discussion on shredded. Follow up on P&amp;S volumes next week.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-c">OV</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Ohio Valley Steel</div><span class="badge bc">Consumer</span><span class="badge bm">Meal</span></div>
+            <div class="vmeta">Mar 12 · Youngstown, OH</div>
+            <div class="vnote">Lunch with procurement team. Need 800 GT Busheling by end of Q2. Competitive on price.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-s">KS</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Keystone Scrap</div><span class="badge bs">Supplier</span></div>
+            <div class="vmeta">Mar 10 · Pittsburgh, PA</div>
+            <div class="vnote">Strong 304 SS inventory. Interested in growing monthly volumes if price is right.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISITS -->
+    <div class="screen" id="sc-visits">
+      <div class="sec-hdr">
+        <div class="sec-title">All Visits</div>
+        <button class="sec-link" onclick="openVisitModal()">+ Log Visit</button>
+      </div>
+      <div id="allVisits">
+        <div class="visit-card">
+          <div class="vavatar av-s">MS</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Midwest Scrap Co.</div><span class="badge bs">Supplier</span></div>
+            <div class="vmeta">Mar 14 · Cleveland, OH</div>
+            <div class="vnote">HMS up ~15%. Pricing on shredded. Follow up P&amp;S.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-c">OV</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Ohio Valley Steel</div><span class="badge bc">Consumer</span><span class="badge bm">Meal</span></div>
+            <div class="vmeta">Mar 12 · Youngstown, OH</div>
+            <div class="vnote">Lunch. 800 GT Busheling needed Q2. Competitive pricing.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-s">KS</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Keystone Scrap</div><span class="badge bs">Supplier</span></div>
+            <div class="vmeta">Mar 10 · Pittsburgh, PA</div>
+            <div class="vnote">Strong 304 SS inventory. Wants larger monthly volumes.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-c">IF</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Indiana Foundry</div><span class="badge bc">Consumer</span><span class="badge bm">Meal</span></div>
+            <div class="vmeta">Mar 8 · Gary, IN</div>
+            <div class="vnote">Dinner with ops manager. Needs consistent cast iron. Good long-term opportunity.</div>
+          </div>
+        </div>
+        <div class="visit-card">
+          <div class="vavatar av-s">GL</div>
+          <div class="vinfo">
+            <div class="badge-row"><div class="vname">Great Lakes Recycling</div><span class="badge bs">Supplier</span></div>
+            <div class="vmeta">Mar 6 · Detroit, MI</div>
+            <div class="vnote">Good shredded volumes. Pricing slightly high — room to negotiate.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="screen" id="sc-insights">
+
+      <div class="card">
+        <div class="card-title">Overdue Visit Alerts</div>
+        <div class="overdue-row"><div class="sm-avatar av-s">LE</div><div class="overdue-name">Lake Erie Recycling</div><span class="badge bs" style="font-size:10px">Supplier</span><span class="days-hot">41 days</span></div>
+        <div class="overdue-row"><div class="sm-avatar av-c">CF</div><div class="overdue-name">Canton Foundry</div><span class="badge bc" style="font-size:10px">Consumer</span><span class="days-hot">35 days</span></div>
+        <div class="overdue-row"><div class="sm-avatar av-s">LV</div><div class="overdue-name">Lehigh Valley Scrap</div><span class="badge bs" style="font-size:10px">Supplier</span><span class="days-warm">28 days</span></div>
+        <div class="overdue-row"><div class="sm-avatar av-c">PS</div><div class="overdue-name">Penn Steel Mill</div><span class="badge bc" style="font-size:10px">Consumer</span><span class="days-warm">22 days</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Relationship Health</div>
+        <div class="card-sub">Based on visit frequency, recency &amp; engagement</div>
+        <div class="health-row"><div class="sm-avatar av-s">MS</div><div class="health-name">Midwest Scrap Co.</div><div class="htrack"><div class="hfill h-strong" style="width:90%"></div></div><div class="hlabel hl-s">Strong</div></div>
+        <div class="health-row"><div class="sm-avatar av-c">OV</div><div class="health-name">Ohio Valley Steel</div><div class="htrack"><div class="hfill h-strong" style="width:85%"></div></div><div class="hlabel hl-s">Strong</div></div>
+        <div class="health-row"><div class="sm-avatar av-s">KS</div><div class="health-name">Keystone Scrap</div><div class="htrack"><div class="hfill h-strong" style="width:76%"></div></div><div class="hlabel hl-s">Strong</div></div>
+        <div class="health-row"><div class="sm-avatar av-s">GL</div><div class="health-name">Great Lakes Recycling</div><div class="htrack"><div class="hfill h-med" style="width:52%"></div></div><div class="hlabel hl-m">Medium</div></div>
+        <div class="health-row"><div class="sm-avatar av-c">IF</div><div class="health-name">Indiana Foundry</div><div class="htrack"><div class="hfill h-med" style="width:48%"></div></div><div class="hlabel hl-m">Medium</div></div>
+        <div class="health-row"><div class="sm-avatar av-c">LE</div><div class="health-name">Lake Erie Recycling</div><div class="htrack"><div class="hfill h-weak" style="width:20%"></div></div><div class="hlabel hl-w">Weak</div></div>
+        <div class="health-row"><div class="sm-avatar av-c">CF</div><div class="health-name">Canton Foundry</div><div class="htrack"><div class="hfill h-weak" style="width:18%"></div></div><div class="hlabel hl-w">Weak</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Grade Coverage — Supply vs Demand</div>
+        <div class="card-sub">Green = covered · Amber = thin supply · Red = gap</div>
+        <div class="grade-matrix">
+          <div class="gc gc-ok"><div class="gc-name">#1 HMS</div><div class="gc-s">4 suppliers</div><div class="gc-c">3 consumers</div></div>
+          <div class="gc gc-ok"><div class="gc-name">#2 HMS</div><div class="gc-s">3 suppliers</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-ok"><div class="gc-name">Shredded</div><div class="gc-s">3 suppliers</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-warn"><div class="gc-name">Busheling</div><div class="gc-s">1 supplier</div><div class="gc-c">3 consumers</div></div>
+          <div class="gc gc-gap"><div class="gc-name">Bundles</div><div class="gc-s">0 suppliers</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-ok"><div class="gc-name">304 SS</div><div class="gc-s">2 suppliers</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-gap"><div class="gc-name">Cast Iron</div><div class="gc-s">0 suppliers</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-warn"><div class="gc-name">Turnings</div><div class="gc-s">1 supplier</div><div class="gc-c">2 consumers</div></div>
+          <div class="gc gc-ok"><div class="gc-name">P&amp;S</div><div class="gc-s">2 suppliers</div><div class="gc-c">1 consumer</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Monthly Visit Activity</div>
+        <div class="month-bars">
+          <div class="mbar-wrap"><div class="mbar-val">8</div><div class="mbar bf-s" style="height:44px"></div><div class="mbar-lbl">Oct</div></div>
+          <div class="mbar-wrap"><div class="mbar-val">11</div><div class="mbar bf-s" style="height:58px"></div><div class="mbar-lbl">Nov</div></div>
+          <div class="mbar-wrap"><div class="mbar-val">7</div><div class="mbar bf-s" style="height:36px"></div><div class="mbar-lbl">Dec</div></div>
+          <div class="mbar-wrap"><div class="mbar-val">13</div><div class="mbar bf-s" style="height:68px"></div><div class="mbar-lbl">Jan</div></div>
+          <div class="mbar-wrap"><div class="mbar-val">10</div><div class="mbar bf-s" style="height:52px"></div><div class="mbar-lbl">Feb</div></div>
+          <div class="mbar-wrap"><div class="mbar-val" style="color:var(--g);font-weight:700">14</div><div class="mbar bf-c" style="height:74px"></div><div class="mbar-lbl" style="color:var(--g);font-weight:600">Mar</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px;">
+          <span>6-month avg: 10.5 visits/mo</span>
+          <span style="color:var(--g);font-weight:600">+33% vs avg</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">This Month — Supplier vs Consumer</div>
+        <div class="bar-chart">
+          <div class="bar-row"><div class="bar-label" style="color:var(--sup);font-weight:600">Suppliers</div><div class="bar-track"><div class="bar-fill bf-s" style="width:64%"></div></div><div class="bar-val">9</div></div>
+          <div class="bar-row"><div class="bar-label" style="color:var(--g);font-weight:600">Consumers</div><div class="bar-track"><div class="bar-fill bf-c" style="width:36%"></div></div><div class="bar-val">5</div></div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:10px;">Meals logged: <strong style="color:var(--text2)">6</strong> &nbsp;·&nbsp; Opportunities noted: <strong style="color:var(--text2)">3</strong></div>
+      </div>
+    </div>
+
+    <!-- ACCOUNTS -->
+    <div class="screen" id="sc-accounts">
+      <div class="sec-hdr">
+        <div class="sec-title">Accounts</div>
+        <button class="sec-link" onclick="openAcctModal()">+ Add</button>
+      </div>
+
+      <div class="map-wrap">
+        <div class="map-bar">
+          <button class="fpill fa" id="mp-all" onclick="filterPins('all',this)">All</button>
+          <button class="fpill" id="mp-s" onclick="filterPins('s',this)">Suppliers</button>
+          <button class="fpill" id="mp-c" onclick="filterPins('c',this)">Consumers</button>
+          <div class="map-legend"><span><span class="ldot" style="background:var(--sup)"></span>Supplier</span><span><span class="ldot" style="background:var(--g)"></span>Consumer</span></div>
+        </div>
+        <div class="map-area">
+          <svg width="100%" height="100%" style="position:absolute;top:0;left:0;pointer-events:none;">
+            <rect width="100%" height="100%" fill="#e4ede4"/>
+            <path d="M0,110 Q250,95 500,108 Q650,118 800,103" stroke="#c5d8c5" stroke-width="1.5" fill="none"/>
+            <path d="M130,0 Q138,70 141,140 Q143,190 144,220" stroke="#c5d8c5" stroke-width="1" fill="none"/>
+            <path d="M310,0 Q316,70 318,140 Q320,190 320,220" stroke="#c5d8c5" stroke-width="1" fill="none"/>
+            <path d="M490,0 Q486,70 482,140 Q479,190 476,220" stroke="#c5d8c5" stroke-width="1" fill="none"/>
+            <text x="8" y="16" font-size="10" fill="#9ab59a" font-family="sans-serif">OH · PA · MI · IN · WV</text>
+          </svg>
+          <div class="pin pin-s" style="left:23%;top:40%" data-t="s"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Midwest Scrap Co.</div><div class="pin-tip-sub">Cleveland, OH</div></div></div>
+          <div class="pin pin-s" style="left:41%;top:28%" data-t="s"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Keystone Scrap</div><div class="pin-tip-sub">Pittsburgh, PA</div></div></div>
+          <div class="pin pin-s" style="left:12%;top:54%" data-t="s"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Great Lakes Recycling</div><div class="pin-tip-sub">Detroit, MI</div></div></div>
+          <div class="pin pin-s" style="left:56%;top:37%" data-t="s"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Lake Erie Recycling</div><div class="pin-tip-sub">Erie, PA</div></div></div>
+          <div class="pin pin-s" style="left:65%;top:26%" data-t="s"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Lehigh Valley Scrap</div><div class="pin-tip-sub">Bethlehem, PA</div></div></div>
+          <div class="pin pin-c" style="left:30%;top:60%" data-t="c"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Ohio Valley Steel</div><div class="pin-tip-sub">Youngstown, OH</div></div></div>
+          <div class="pin pin-c" style="left:16%;top:70%" data-t="c"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Indiana Foundry</div><div class="pin-tip-sub">Gary, IN</div></div></div>
+          <div class="pin pin-c" style="left:46%;top:64%" data-t="c"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Penn Steel Mill</div><div class="pin-tip-sub">Allentown, PA</div></div></div>
+          <div class="pin pin-c" style="left:71%;top:52%" data-t="c"><div class="pin-body"></div><div class="pin-tip"><div class="pin-tip-name">Canton Foundry</div><div class="pin-tip-sub">Canton, OH</div></div></div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <button class="fpill fa" id="fa" onclick="filterAccts('all')">All (12)</button>
+        <button class="fpill" id="fs" onclick="filterAccts('s')">Suppliers (7)</button>
+        <button class="fpill" id="fc" onclick="filterAccts('c')">Consumers (5)</button>
+      </div>
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-inp" placeholder="Search accounts, grades, locations..." oninput="searchAccts(this.value)"/>
+      </div>
+      <div id="acctList">
+        <div class="acct-row" data-type="s"><div class="vavatar av-s" style="flex-shrink:0">MS</div><div style="flex:1;min-width:0"><div class="acct-name">Midwest Scrap Co.</div><div class="acct-detail">Cleveland, OH · Last visit: Mar 14</div><div class="chips"><span class="chip">#1 HMS</span><span class="chip">#2 HMS</span><span class="chip">Shredded</span><span class="chip">P&amp;S</span></div></div><span class="badge bs">Supplier</span></div>
+        <div class="acct-row" data-type="c"><div class="vavatar av-c" style="flex-shrink:0">OV</div><div style="flex:1;min-width:0"><div class="acct-name">Ohio Valley Steel</div><div class="acct-detail">Youngstown, OH · Last visit: Mar 12</div><div class="chips"><span class="chip">Busheling</span><span class="chip">#1 HMS</span><span class="chip">Bundles</span></div></div><span class="badge bc">Consumer</span></div>
+        <div class="acct-row" data-type="s"><div class="vavatar av-s" style="flex-shrink:0">KS</div><div style="flex:1;min-width:0"><div class="acct-name">Keystone Scrap</div><div class="acct-detail">Pittsburgh, PA · Last visit: Mar 10</div><div class="chips"><span class="chip">#1 HMS</span><span class="chip">304 SS</span><span class="chip">316 SS</span></div></div><span class="badge bs">Supplier</span></div>
+        <div class="acct-row" data-type="c"><div class="vavatar av-c" style="flex-shrink:0">IF</div><div style="flex:1;min-width:0"><div class="acct-name">Indiana Foundry</div><div class="acct-detail">Gary, IN · Last visit: Mar 8</div><div class="chips"><span class="chip">Cast Iron</span><span class="chip">Turnings</span></div></div><span class="badge bc">Consumer</span></div>
+        <div class="acct-row" data-type="s"><div class="vavatar av-s" style="flex-shrink:0">GL</div><div style="flex:1;min-width:0"><div class="acct-name">Great Lakes Recycling</div><div class="acct-detail">Detroit, MI · Last visit: Mar 6</div><div class="chips"><span class="chip">Shredded</span><span class="chip">Auto Body</span></div></div><span class="badge bs">Supplier</span></div>
+        <div class="acct-row" data-type="c"><div class="vavatar av-c" style="flex-shrink:0">PS</div><div style="flex:1;min-width:0"><div class="acct-name">Penn Steel Mill</div><div class="acct-detail">Allentown, PA · Last visit: Mar 5</div><div class="chips"><span class="chip">Busheling</span><span class="chip">Bundles</span><span class="chip">P&amp;S</span></div></div><span class="badge bc">Consumer</span></div>
+        <div class="acct-row" data-type="s"><div class="vavatar av-s" style="flex-shrink:0">LE</div><div style="flex:1;min-width:0"><div class="acct-name">Lake Erie Recycling</div><div class="acct-detail">Erie, PA · Last visit: Feb 1</div><div class="chips"><span class="chip">Shredded</span><span class="chip">#1 HMS</span></div></div><span class="badge bs">Supplier</span></div>
+        <div class="acct-row" data-type="c"><div class="vavatar av-c" style="flex-shrink:0">CF</div><div style="flex:1;min-width:0"><div class="acct-name">Canton Foundry</div><div class="acct-detail">Canton, OH · Last visit: Feb 7</div><div class="chips"><span class="chip">Cast Iron</span><span class="chip">Turnings</span></div></div><span class="badge bc">Consumer</span></div>
+      </div>
+    </div>
+
+    <!-- TO-DO -->
+    <div class="screen" id="sc-todo">
+      <div class="sec-hdr"><div class="sec-title">To-Do</div></div>
+      <div class="todo-input-row">
+        <input class="todo-inp" id="todoInp" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTodo()"/>
+        <button class="add-btn" onclick="addTodo()">Add</button>
+      </div>
+      <div id="todoList">
+        <div class="slabel">Open</div>
+        <div class="todo-item" id="td1"><div class="tcheck" onclick="toggleTodo('td1')"></div><div class="ttext" id="tt1">Call Detroit Metal Works — shredded pricing</div><button class="tdel" onclick="delTodo('td1')">×</button></div>
+        <div class="todo-item" id="td2"><div class="tcheck" onclick="toggleTodo('td2')"></div><div class="ttext" id="tt2">Site visit — Keystone Scrap, Pittsburgh</div><button class="tdel" onclick="delTodo('td2')">×</button></div>
+        <div class="todo-item" id="td3"><div class="tcheck" onclick="toggleTodo('td3')"></div><div class="ttext" id="tt3">Send grade list to Canton Foundry</div><button class="tdel" onclick="delTodo('td3')">×</button></div>
+        <div class="todo-item" id="td4"><div class="tcheck" onclick="toggleTodo('td4')"></div><div class="ttext" id="tt4">Follow up 304 SS quote — Penn Steel Mill</div><button class="tdel" onclick="delTodo('td4')">×</button></div>
+        <div class="todo-item" id="td5"><div class="tcheck" onclick="toggleTodo('td5')"></div><div class="ttext" id="tt5">Schedule Q2 review — Ohio Valley Steel</div><button class="tdel" onclick="delTodo('td5')">×</button></div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bnav">
+    <button class="bnav-btn active" id="bn-home" onclick="showScreen('home','bn-home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+    </button>
+    <button class="bnav-btn" id="bn-visits" onclick="showScreen('visits','bn-visits')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Visits
+    </button>
+    <button class="bnav-btn" id="bn-insights" onclick="showScreen('insights','bn-insights')">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Insights
+    </button>
+    <button class="bnav-btn" id="bn-accounts" onclick="showScreen('accounts','bn-accounts')">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Accounts
+    </button>
+    <button class="bnav-btn" id="bn-todo" onclick="showScreen('todo','bn-todo')">
+      <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>To-Do
+    </button>
+  </div>
+</div><!-- end app -->
+
+<!-- VISIT MODAL -->
+<div class="modal-overlay hidden" id="visitModal">
+  <div class="modal-sheet">
+    <div class="mhandle"></div>
+    <div class="mtitle">Log a Visit</div>
+    <div class="type-toggle">
+      <button class="ttype as" id="vt-s" onclick="setVT('s')">Supplier</button>
+      <button class="ttype" id="vt-c" onclick="setVT('c')">Consumer</button>
+    </div>
+    <div class="fg">
+      <label class="flabel" id="v-acct-lbl">Supplier Account</label>
+      <select class="fsel" id="v-acct"><option value="">Select account...</option></select>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flabel">Visit Date</label><input class="finput" type="date" id="v-date"/></div>
+      <div class="fg"><label class="flabel">Location</label><input class="finput" type="text" id="v-loc" placeholder="City, ST"/></div>
+    </div>
+    <div class="fg">
+      <label class="flabel">Grades Discussed</label>
+      <div class="gtags" id="v-grades">
+        <button class="gtag" onclick="toggleGV(this)">#1 HMS</button>
+        <button class="gtag" onclick="toggleGV(this)">#2 HMS</button>
+        <button class="gtag" onclick="toggleGV(this)">Shredded</button>
+        <button class="gtag" onclick="toggleGV(this)">Busheling</button>
+        <button class="gtag" onclick="toggleGV(this)">Bundles</button>
+        <button class="gtag" onclick="toggleGV(this)">P&amp;S</button>
+        <button class="gtag" onclick="toggleGV(this)">Cast Iron</button>
+        <button class="gtag" onclick="toggleGV(this)">304 SS</button>
+        <button class="gtag" onclick="toggleGV(this)">316 SS</button>
+        <button class="gtag" onclick="toggleGV(this)">Turnings</button>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="flabel">Visit Notes</label>
+      <div class="voice-wrap" id="notesWrap">
+        <textarea class="voice-textarea" id="notesArea" placeholder="Type notes, or tap the mic to dictate hands-free..."></textarea>
+        <div class="voice-bar">
+          <button class="mic-btn" id="micBtn1" onclick="toggleMic(1)">
+            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <div style="flex:1;min-width:0;">
+            <div class="mic-status" id="micStatus1">Tap mic to dictate notes</div>
+            <div class="interim" id="interim1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="voice-hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Speak naturally after a visit — grades, volumes, names all transcribe in real time.</div>
+    </div>
+    <div class="fg">
+      <label class="flabel">Business Conducted</label>
+      <input class="finput" type="text" id="v-biz" placeholder="e.g. 500 GT #1 HMS agreed at $X/GT"/>
+    </div>
+    <div class="fg">
+      <label class="flabel">Opportunities</label>
+      <div class="voice-wrap" id="oppWrap">
+        <textarea class="voice-textarea" id="oppArea" placeholder="New grades, volume potential, future deals..." style="min-height:64px"></textarea>
+        <div class="voice-bar">
+          <button class="mic-btn" id="micBtn2" onclick="toggleMic(2)">
+            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <div class="mic-status" id="micStatus2">Tap mic to dictate opportunities</div>
+        </div>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="flabel">Extras</label>
+      <div class="chk-group">
+        <div class="chkrow"><input type="checkbox" id="v-meal"/><label for="v-meal">Included a meal / entertainment</label></div>
+        <div class="chkrow"><input type="checkbox" id="v-followup"/><label for="v-followup">Add follow-up task to To-Do</label></div>
+      </div>
+    </div>
+    <button class="submit-s" id="v-submit" onclick="saveVisit()">Save Visit</button>
+    <button class="cancel-btn" onclick="closeModal('visitModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- ACCOUNT MODAL -->
+<div class="modal-overlay hidden" id="acctModal">
+  <div class="modal-sheet">
+    <div class="mhandle"></div>
+    <div class="mtitle">Add Account</div>
+    <div class="type-toggle">
+      <button class="ttype as" id="at-s" onclick="setAT('s')">Supplier (Scrap Yard)</button>
+      <button class="ttype" id="at-c" onclick="setAT('c')">Consumer (Mill / Foundry)</button>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flabel" id="a-name-lbl">Supplier Name</label><input class="finput" type="text" placeholder="Company name"/></div>
+      <div class="fg"><label class="flabel">Primary Contact</label><input class="finput" type="text" placeholder="Full name"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flabel">Phone</label><input class="finput" type="tel" placeholder="(555) 000-0000"/></div>
+      <div class="fg"><label class="flabel">Email</label><input class="finput" type="email" placeholder="contact@co.com"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flabel">City</label><input class="finput" type="text" placeholder="City"/></div>
+      <div class="fg"><label class="flabel">State</label><input class="finput" type="text" placeholder="OH"/></div>
+    </div>
+    <div class="fg">
+      <label class="flabel" id="a-grades-lbl">Grades of Scrap Available</label>
+      <div class="gtags" id="a-grades">
+        <button class="gtag" onclick="toggleGA(this)">#1 HMS</button>
+        <button class="gtag" onclick="toggleGA(this)">#2 HMS</button>
+        <button class="gtag" onclick="toggleGA(this)">Shredded</button>
+        <button class="gtag" onclick="toggleGA(this)">Busheling</button>
+        <button class="gtag" onclick="toggleGA(this)">Bundles</button>
+        <button class="gtag" onclick="toggleGA(this)">P&amp;S</button>
+        <button class="gtag" onclick="toggleGA(this)">Cast Iron</button>
+        <button class="gtag" onclick="toggleGA(this)">Turnings</button>
+        <button class="gtag" onclick="toggleGA(this)">304 SS</button>
+        <button class="gtag" onclick="toggleGA(this)">316 SS</button>
+        <button class="gtag" onclick="toggleGA(this)">Auto Body</button>
+        <button class="gtag" onclick="toggleGA(this)">Zorba</button>
+      </div>
+    </div>
+    <div class="fg"><label class="flabel">Current Business Conducted</label><textarea class="ftextarea" placeholder="Volumes, frequency, relationship details..."></textarea></div>
+    <div class="fg"><label class="flabel">Opportunities</label><textarea class="ftextarea" placeholder="New grades, volume potential, key notes..." style="min-height:60px"></textarea></div>
+    <button class="submit-s" id="a-submit" onclick="saveAcct()">Save Supplier Account</button>
+    <button class="cancel-btn" onclick="closeModal('acctModal')">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────
+var vt='s', at='s', todoCount=5;
+var rec1=null, rec2=null, listening1=false, listening2=false;
+var final1='', final2='';
+
+var supplierAccounts=['Midwest Scrap Co.','Keystone Scrap','Great Lakes Recycling','Lake Erie Recycling','Lehigh Valley Scrap'];
+var consumerAccounts=['Ohio Valley Steel','Indiana Foundry','Penn Steel Mill','Canton Foundry'];
+
+// ── Init ───────────────────────────────────────
+(function(){
+  var d=new Date();
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('todayDate').textContent=months[d.getMonth()]+' '+d.getFullYear();
+  document.getElementById('sb-month').textContent=months[d.getMonth()]+' '+d.getFullYear();
+})();
+
+// ── Navigation ─────────────────────────────────
+function showScreen(id,btnId){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('sc-'+id).classList.add('active');
+  document.querySelectorAll('.bnav-btn').forEach(function(b){b.classList.remove('active');});
+  if(btnId) document.getElementById(btnId).classList.add('active');
+  document.querySelector('.content').scrollTop=0;
+}
+
+// ── Modals ─────────────────────────────────────
+function openVisitModal(){
+  var d=new Date();
+  document.getElementById('v-date').value=d.toISOString().split('T')[0];
+  populateAcctSelect('s');
+  document.getElementById('visitModal').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+}
+
+function openAcctModal(){
+  document.getElementById('acctModal').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(id){
+  stopMic(1); stopMic(2);
+  document.getElementById(id).classList.add('hidden');
+  document.body.style.overflow='';
+}
+
+document.querySelectorAll('.modal-overlay').forEach(function(o){
+  o.addEventListener('click',function(e){if(e.target===o) closeModal(o.id);});
+});
+
+// ── Visit type ─────────────────────────────────
+function setVT(t){
+  vt=t;
+  document.getElementById('vt-s').className='ttype'+(t==='s'?' as':'');
+  document.getElementById('vt-c').className='ttype'+(t==='c'?' ac':'');
+  document.getElementById('v-acct-lbl').textContent=t==='s'?'Supplier Account':'Consumer Account';
+  document.getElementById('v-submit').className=t==='s'?'submit-s':'submit-c';
+  populateAcctSelect(t);
+  document.querySelectorAll('#v-grades .gtag').forEach(function(g){g.className='gtag';});
+}
+
+function populateAcctSelect(t){
+  var sel=document.getElementById('v-acct');
+  var list=t==='s'?supplierAccounts:consumerAccounts;
+  sel.innerHTML='<option value="">Select account...</option>';
+  list.forEach(function(o){var op=document.createElement('option');op.textContent=o;sel.appendChild(op);});
+}
+
+// ── Account type ───────────────────────────────
+function setAT(t){
+  at=t;
+  document.getElementById('at-s').className='ttype'+(t==='s'?' as':'');
+  document.getElementById('at-c').className='ttype'+(t==='c'?' ac':'');
+  document.getElementById('a-name-lbl').textContent=t==='s'?'Supplier Name':'Consumer Name';
+  document.getElementById('a-grades-lbl').textContent=t==='s'?'Grades of Scrap Available':'Grades Consumed';
+  document.getElementById('a-submit').textContent=t==='s'?'Save Supplier Account':'Save Consumer Account';
+  document.getElementById('a-submit').className=t==='s'?'submit-s':'submit-c';
+  document.querySelectorAll('#a-grades .gtag').forEach(function(g){g.className='gtag';});
+}
+
+// ── Grade tags ─────────────────────────────────
+function toggleGV(btn){var c='sel-'+vt;btn.classList.contains(c)?btn.classList.remove(c):btn.classList.add(c);}
+function toggleGA(btn){var c='sel-'+at;btn.classList.contains(c)?btn.classList.remove(c):btn.classList.add(c);}
+
+// ── Voice ──────────────────────────────────────
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function toggleMic(n){
+  if(n===1){listening1?stopMic(1):startMic(1);}
+  else{listening2?stopMic(2):startMic(2);}
+}
+
+function startMic(n){
+  if(!SR){showToast('Voice not supported in this browser');return;}
+  if(n===1&&listening2) stopMic(2);
+  if(n===2&&listening1) stopMic(1);
+
+  var textarea=document.getElementById(n===1?'notesArea':'oppArea');
+  if(n===1){final1=textarea.value;}else{final2=textarea.value;}
+
+  var r=new SR();
+  r.continuous=true;
+  r.interimResults=true;
+  r.lang='en-US';
+
+  r.onresult=function(e){
+    var interim='',fin='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal){fin+=e.results[i][0].transcript+' ';}
+      else{interim+=e.results[i][0].transcript;}
+    }
+    if(fin){
+      if(n===1){
+        var sep=(final1&&!final1.endsWith(' ')&&!final1.endsWith('\n'))?'. ':'';
+        final1+=sep+fin;
+        document.getElementById('notesArea').value=final1;
+      }else{
+        var sep2=(final2&&!final2.endsWith(' ')&&!final2.endsWith('\n'))?'. ':'';
+        final2+=sep2+fin;
+        document.getElementById('oppArea').value=final2;
+      }
+    }
+    if(n===1) document.getElementById('interim1').textContent=interim;
+  };
+
+  r.onend=function(){if(n===1&&listening1){try{r.start();}catch(e){}} if(n===2&&listening2){try{r.start();}catch(e){}}};
+  r.onerror=function(e){if(e.error==='not-allowed'){showToast('Mic access denied — check browser settings');}};
+
+  try{r.start();}catch(e){return;}
+
+  if(n===1){
+    rec1=r; listening1=true;
+    document.getElementById('micBtn1').classList.add('active');
+    document.getElementById('notesWrap').classList.add('recording');
+    document.getElementById('micStatus1').innerHTML='<span class="pulse-dot"></span>Listening...';
+    document.getElementById('micStatus1').classList.add('listening');
+  }else{
+    rec2=r; listening2=true;
+    document.getElementById('micBtn2').classList.add('active');
+    document.getElementById('oppWrap').classList.add('recording');
+    document.getElementById('micStatus2').innerHTML='<span class="pulse-dot"></span>Listening...';
+  }
+}
+
+function stopMic(n){
+  if(n===1){
+    if(rec1){try{rec1.stop();}catch(e){}}
+    rec1=null; listening1=false;
+    document.getElementById('micBtn1').classList.remove('active');
+    document.getElementById('notesWrap').classList.remove('recording');
+    document.getElementById('micStatus1').textContent='Tap mic to dictate notes';
+    document.getElementById('micStatus1').classList.remove('listening');
+    document.getElementById('interim1').textContent='';
+  }else{
+    if(rec2){try{rec2.stop();}catch(e){}}
+    rec2=null; listening2=false;
+    document.getElementById('micBtn2').classList.remove('active');
+    document.getElementById('oppWrap').classList.remove('recording');
+    document.getElementById('micStatus2').textContent='Tap mic to dictate opportunities';
+  }
+}
+
+// ── Save Visit ─────────────────────────────────
+function saveVisit(){
+  var acct=document.getElementById('v-acct').value;
+  if(!acct){showToast('Please select an account');return;}
+  stopMic(1); stopMic(2);
+
+  var notes=document.getElementById('notesArea').value.trim();
+  var isVoice=notes.length>0;
+  var isMeal=document.getElementById('v-meal').checked;
+  var isFollowup=document.getElementById('v-followup').checked;
+  var loc=document.getElementById('v-loc').value||'';
+  var isS=vt==='s';
+  var initials=acct.split(' ').map(function(w){return w[0]||'';}).join('').substring(0,2).toUpperCase();
+
+  var d=new Date();
+  var dateStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  var meta=dateStr+(loc?' · '+loc:'');
+
+  var badgesHTML='<span class="badge '+(isS?'bs':'bc')+'">'+(isS?'Supplier':'Consumer')+'</span>';
+  if(isVoice) badgesHTML+='<span class="badge bv">Voice</span>';
+  if(isMeal) badgesHTML+='<span class="badge bm">Meal</span>';
+
+  var card=document.createElement('div');
+  card.className='visit-card';
+  card.innerHTML='<div class="vavatar '+(isS?'av-s':'av-c')+'">'+initials+'</div>'
+    +'<div class="vinfo">'
+    +'<div class="badge-row"><div class="vname">'+acct+'</div>'+badgesHTML+'</div>'
+    +'<div class="vmeta">'+meta+'</div>'
+    +(notes?'<div class="vnote">'+notes+'</div>':'')
+    +'</div>';
+
+  var allVisits=document.getElementById('allVisits');
+  allVisits.insertBefore(card,allVisits.firstChild);
+
+  var homeVisits=document.getElementById('homeVisits');
+  var cloned=card.cloneNode(true);
+  homeVisits.insertBefore(cloned,homeVisits.firstChild);
+  if(homeVisits.children.length>3) homeVisits.removeChild(homeVisits.lastChild);
+
+  // Update scoreboard
+  document.getElementById('sb-visits').textContent=parseInt(document.getElementById('sb-visits').textContent)+1;
+  if(isMeal) document.getElementById('sb-meals').textContent=parseInt(document.getElementById('sb-meals').textContent)+1;
+  if(isFollowup) addTodoItem('Follow up with '+acct);
+
+  // Reset form
+  document.getElementById('notesArea').value='';
+  document.getElementById('oppArea').value='';
+  document.getElementById('v-biz').value='';
+  document.getElementById('v-loc').value='';
+  document.getElementById('v-meal').checked=false;
+  document.getElementById('v-followup').checked=false;
+  document.querySelectorAll('#v-grades .gtag').forEach(function(g){g.className='gtag';});
+  final1=''; final2='';
+
+  closeModal('visitModal');
+  showToast('Visit logged successfully');
+}
+
+// ── Save Account ───────────────────────────────
+function saveAcct(){
+  var isS=at==='s';
+  document.getElementById('sb-accts').textContent=parseInt(document.getElementById('sb-accts').textContent)+1;
+  var supEl=document.getElementById('sb-sup');
+  var conEl=document.getElementById('sb-con');
+  if(isS){
+    var n=parseInt(supEl.textContent)+1;
+    supEl.textContent=n+' Suppliers';
+    document.getElementById('fa').textContent='All ('+(parseInt(document.getElementById('sb-accts').textContent))+')';
+    document.getElementById('fs').textContent='Suppliers ('+n+')';
+  }else{
+    var m=parseInt(conEl.textContent)+1;
+    conEl.textContent=m+' Consumers';
+    document.getElementById('fc').textContent='Consumers ('+m+')';
+  }
+  closeModal('acctModal');
+  showToast('Account added');
+}
+
+// ── Account filters ────────────────────────────
+function filterAccts(t){
+  document.querySelectorAll('.acct-row').forEach(function(r){
+    r.style.display=(t==='all'||r.dataset.type===t)?'flex':'none';
+  });
+  document.getElementById('fa').className='fpill'+(t==='all'?' fa':'');
+  document.getElementById('fs').className='fpill'+(t==='s'?' fs':'');
+  document.getElementById('fc').className='fpill'+(t==='c'?' fc':'');
+}
+
+function searchAccts(v){
+  var lv=v.toLowerCase();
+  document.querySelectorAll('.acct-row').forEach(function(r){
+    r.style.display=r.textContent.toLowerCase().includes(lv)?'flex':'none';
+  });
+}
+
+// ── Map filters ────────────────────────────────
+function filterPins(t,btn){
+  document.querySelectorAll('.pin').forEach(function(p){
+    p.style.display=(t==='all'||p.dataset.t===t)?'block':'none';
+  });
+  ['mp-all','mp-s','mp-c'].forEach(function(id){document.getElementById(id).className='fpill';});
+  btn.classList.add(t==='all'?'fa':t==='s'?'fs':'fc');
+}
+
+// ── To-Do ──────────────────────────────────────
+function addTodo(){
+  var v=document.getElementById('todoInp').value.trim();
+  if(!v)return;
+  addTodoItem(v);
+  document.getElementById('todoInp').value='';
+}
+
+function addTodoItem(text){
+  todoCount++;
+  var id='td'+todoCount;
+  var div=document.createElement('div');
+  div.className='todo-item';div.id=id;
+  div.innerHTML='<div class="tcheck" onclick="toggleTodo(\''+id+'\')"></div>'
+    +'<div class="ttext">'+text+'</div>'
+    +'<button class="tdel" onclick="delTodo(\''+id+'\')">×</button>';
+  var list=document.getElementById('todoList');
+  var lbl=list.querySelector('.slabel');
+  if(lbl) lbl.after(div); else list.prepend(div);
+}
+
+function toggleTodo(id){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.querySelector('.tcheck').classList.toggle('done');
+  el.querySelector('.ttext').classList.toggle('done');
+}
+
+function delTodo(id){
+  var el=document.getElementById(id);
+  if(el) el.remove();
+}
+
+// ── Toast ──────────────────────────────────────
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2400);
+}
+</script>
+</body>
+</html>
